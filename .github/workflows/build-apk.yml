@@ -33,16 +33,20 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
+      - name: Extract ZIP if needed & Build Debug APK
         run: |
-          SETTINGS_FILE="$(find . -maxdepth 4 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) | head -n 1)"
-          if [ -z "$SETTINGS_FILE" ]; then
-            echo "ERROR: settings.gradle.kts পাওয়া যায়নি! রিপোজিটরিতে যা আছে:"
-            find . -maxdepth 3 -not -path '*/.git/*'
-            exit 1
+          if [ -z "$(find . -maxdepth 4 -name "settings.gradle.kts" | head -n 1)" ]; then
+            ZIP_FILE="$(find . -maxdepth 2 -name "*.zip" | head -n 1)"
+            if [ -z "$ZIP_FILE" ]; then
+              echo "ERROR: settings.gradle.kts বা কোনো .zip ফাইল পাওয়া যায়নি!"
+              exit 1
+            fi
+            echo "Extracting $ZIP_FILE ..."
+            unzip -o "$ZIP_FILE" -d cn_src
           fi
+          SETTINGS_FILE="$(find . -maxdepth 4 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) | head -n 1)"
           PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
-          echo "Found Gradle project in: $PROJECT_DIR"
+          echo "Building project in: $PROJECT_DIR"
           cp "$GITHUB_WORKSPACE/local.properties" "$PROJECT_DIR/local.properties" 2>/dev/null || true
           cd "$PROJECT_DIR"
           gradle assembleDebug --stacktrace --no-daemon
