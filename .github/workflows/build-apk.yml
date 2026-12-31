@@ -34,10 +34,19 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace --no-daemon
-
-      - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk CN-Assistant-debug.apk
+        run: |
+          SETTINGS_FILE="$(find . -maxdepth 4 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) | head -n 1)"
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "ERROR: settings.gradle.kts পাওয়া যায়নি! রিপোজিটরিতে যা আছে:"
+            find . -maxdepth 3 -not -path '*/.git/*'
+            exit 1
+          fi
+          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
+          echo "Found Gradle project in: $PROJECT_DIR"
+          cp "$GITHUB_WORKSPACE/local.properties" "$PROJECT_DIR/local.properties" 2>/dev/null || true
+          cd "$PROJECT_DIR"
+          gradle assembleDebug --stacktrace --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/CN-Assistant-debug.apk"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
